@@ -2,6 +2,7 @@ import GameModel from './game.model.js';
 
 const MIN_SCORE = 1;
 const MAX_SCORE = 5;
+const MAX_COMMENT_LENGTH = 280;
 
 const isBlank = (value) => typeof value !== 'string' || value.trim().length === 0;
 
@@ -64,9 +65,21 @@ export const listFavorites = async (userId, model = GameModel) => {
   return model.listFavoritesByUser(userId);
 };
 
+const normalizeRatingComment = (comment) => {
+  if (typeof comment !== 'string') return comment;
+
+  const trimmedComment = comment.trim();
+  if (Array.from(trimmedComment).length > MAX_COMMENT_LENGTH) {
+    throw new Error('O comentario deve ter no maximo 280 caracteres.');
+  }
+
+  return trimmedComment;
+};
+
 export const rateGame = async (data, model = GameModel) => {
   const game = validateGameData(data);
   validateScore(data.score);
+  const comment = normalizeRatingComment(data.comment);
 
   const existingRating = await model.findRating({ userId: game.userId, gameId: game.gameId });
   if (existingRating) throw new Error('Jogo ja avaliado por este usuario.');
@@ -74,7 +87,7 @@ export const rateGame = async (data, model = GameModel) => {
   const rating = await model.createRating({
     ...game,
     score: data.score,
-    comment: typeof data.comment === 'string' ? data.comment.trim() : data.comment
+    comment
   });
 
   return {
@@ -90,7 +103,7 @@ export const updateRating = async ({ userId, gameId, score, comment }, model = G
 
   const updatedRating = await model.updateRating(
     { userId, gameId },
-    { score, comment: typeof comment === 'string' ? comment.trim() : comment }
+    { score, comment: normalizeRatingComment(comment) }
   );
   if (!updatedRating) throw new Error('Avaliacao nao encontrada.');
 
