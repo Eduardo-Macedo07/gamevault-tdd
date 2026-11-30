@@ -109,6 +109,30 @@ describe('Game Service', () => {
     expect(result.message).toBe('Avaliacao registrada com sucesso!');
   });
 
+  it('deve aceitar comentario com 280 caracteres apos aparar os espacos', async () => {
+    const comment = 'a'.repeat(280);
+    GameModel.findRating.mockResolvedValueOnce(null);
+
+    await gameService.rateGame({ ...validGame, score: 5, comment: ` ${comment} ` });
+
+    expect(GameModel.createRating).toHaveBeenCalledWith({ ...validGame, score: 5, comment });
+  });
+
+  it('deve rejeitar comentario longo ao registrar avaliacao', async () => {
+
+    await expect(
+      gameService.rateGame({ ...validGame, score: 5, comment: 'a'.repeat(281) })
+    ).rejects.toThrow('O comentario deve ter no maximo 280 caracteres.');
+    expect(GameModel.createRating).not.toHaveBeenCalled();
+  });
+
+  it('deve rejeitar comentario longo ao atualizar avaliacao', async () => {
+    await expect(
+      gameService.updateRating({ userId: 1, gameId: 10, score: 5, comment: 'a'.repeat(281) })
+    ).rejects.toThrow('O comentario deve ter no maximo 280 caracteres.');
+    expect(GameModel.updateRating).not.toHaveBeenCalled();
+  });
+
   it('deve impedir avaliacao duplicada por usuario e jogo', async () => {
     GameModel.findRating.mockResolvedValueOnce({ id: 1, userId: 1, gameId: 10, score: 4 });
 
